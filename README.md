@@ -1,4 +1,24 @@
-# Gateway-Can-to-Ethernet
+# Can-Ethernet Gateway
 
-This project focuses on the development of a CAN-to-Ethernet Gateway using C++, which enables the translation and routing of messages between a CAN bus and an Ethernet network. Additionally, a web-based interface will be developed to provide an intuitive and user-friendly GUI for configuring, monitoring, and managing the gateway. The project will allow interns to understand both low-level protocol handling (CAN, Ethernet) and high-level user interaction (via web server).
 
+
+# CAN to Ethernet Gateway (with Shared Memory & Realistic Frames)
+
+This project simulates a CAN-to-Ethernet gateway using:
+- SocketCAN (`vcan0`)
+- Raw Ethernet Sockets (`dummy0` or other virtual interfaces)
+- Shared memory + semaphores
+- Multithreading
+- Realistic frame generation & conversion
+
+## 🧪 Setup
+
+```bash
+# Setup virtual CAN
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set up vcan0
+
+# Setup dummy Ethernet interface (optional)
+sudo ip link add dummy0 type dummy
+sudo ip link set dummy0 up

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CAN-Ethernet Gateway Control</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #e0e7ff, #f3e8ff);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            text-align: center;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #1e3a8a;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        .can-button {
+            background-color: #ef4444;
+            color: #fff;
+        }
+
+        .can-button.stop {
+            background-color: #b91c1c;
+        }
+
+        .ethernet-button {
+            background-color: #3b82f6;
+            color: #fff;
+        }
+
+        .ethernet-button.stop {
+            background-color: #1e40af;
+        }
+
+        .gateway-button {
+            background-color: #eab308;
+            color: #fff;
+        }
+
+        .gateway-button.stop {
+            background-color: #a16207;
+        }
+
+        .output-section {
+            margin-top: 20px;
+        }
+
+        .output-section h2 {
+            color: #1e3a8a;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+
+        .output-box {
+            background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+            border: 2px solid #d1d5db;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 0.95em;
+            color: #1f2937;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>CAN-Ethernet Gateway</h1>
+    <div class="button-group">
+        <button id="canButton" onclick="toggleAction('can')" class="can-button">Send CAN</button>
+        <button id="ethernetButton" onclick="toggleAction('ethernet')" class="ethernet-button">Send Ethernet</button>
+        <button id="gatewayButton" onclick="toggleAction('gateway')" class="gateway-button">Gateway</button>
+    </div>
+    <div class="output-section">
+        <h2>Live Output</h2>
+        <div id="output" class="output-box">Press a button to start...</div>
+    </div>
+</div>
+
+<script>
+    let logInterval = null;
+
+    function toggleAction(type) {
+        const button = document.getElementById(`${type}Button`);
+        const isStop = button.textContent.includes("Stop");
+        const action = isStop ? "stop" : "start";
+
+        fetch(`/${type}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ action: action }),
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("output").textContent = data.message;
+            if (data.status === "success") {
+                button.textContent = isStop ?
+                    (type === "can" ? "Send CAN" : type === "ethernet" ? "Send Ethernet" : "Gateway") :
+                    `Stop ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+                button.classList.toggle("stop", !isStop);
+
+                // Start log polling if started
+                if (!isStop) {
+                    startLogPolling(type);
+                } else {
+                    stopLogPolling();
+                }
+            }
+        })
+        .catch(error => {
+            document.getElementById("output").textContent = `Error: ${error.message}`;
+        });
+    }
+
+    function startLogPolling(type) {
+        if (logInterval) clearInterval(logInterval);
+        logInterval = setInterval(() => {
+            fetch(`/log/${type}`)
+                .then(res => res.text())
+                .then(data => {
+                    document.getElementById("output").textContent = data;
+                });
+        }, 1000);
+    }
+
+    function stopLogPolling() {
+        if (logInterval) clearInterval(logInterval);
+    }
+</script>
+</body>
+</html>
